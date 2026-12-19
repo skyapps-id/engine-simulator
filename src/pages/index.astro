@@ -1,0 +1,223 @@
+---
+import 'katex/dist/katex.min.css';
+import '../styles/global.css';
+
+const categories = [
+  { id: 'casing', label: 'Bak mesin & tutup', on: true },
+  { id: 'cylinder', label: 'Silinder, kepala, knalpot, karbu', on: true },
+  { id: 'crank', label: 'Piston, stang, kruk as', on: true },
+  { id: 'valvetrain', label: 'Noken as, rocker, klep, per', on: true },
+  { id: 'chain', label: 'Rantai keteng', on: true },
+  { id: 'gearbox', label: 'Transmisi & generator', on: true },
+  { id: 'gas', label: 'Gas, busi & pengapian CDI', on: true },
+];
+
+const sliders = [
+  { key: 'rpm', label: 'Putaran mesin', min: 1000, max: 11000, step: 100, note: 'untuk hitungan' },
+  { key: 'pressureRise', label: 'Kenaikan tekanan pembakaran', min: 2, max: 5, step: 0.05 },
+  { key: 'camDur', label: 'Durasi noken as', min: 200, max: 300, step: 2, est: true },
+  { key: 'ivcAbdc', label: 'Klep isap menutup', min: 20, max: 80, step: 1, est: true },
+  { key: 'evoBbdc', label: 'Klep buang membuka', min: 20, max: 80, step: 1, est: true },
+  { key: 'liftMax', label: 'Lift klep', min: 5, max: 10, step: 0.1, est: true },
+  { key: 'valveMass', label: 'Massa klep + retainer', min: 0.05, max: 0.15, step: 0.005, est: true },
+  { key: 'springForce', label: 'Gaya per klep (buka penuh)', min: 400, max: 1400, step: 10, est: true },
+];
+const customSliders = [
+  { key: 'bore', label: 'Bore (diameter piston)', min: 63.5, max: 72, step: 0.25 },
+  { key: 'stroke', label: 'Stroke (langkah)', min: 58, max: 72, step: 0.2 },
+  { key: 'valveIn', label: 'Klep isap', min: 27, max: 35, step: 0.5 },
+  { key: 'valveEx', label: 'Klep buang', min: 23, max: 31, step: 0.5 },
+];
+const presets = [
+  { name: 'Standar', bore: 63.5, stroke: 62.2, valveIn: 31, valveEx: 27 },
+  { name: 'Oversize 0,50', bore: 64, stroke: 62.2, valveIn: 31, valveEx: 27 },
+  { name: 'Bore up 67', bore: 67, stroke: 62.2, valveIn: 31, valveEx: 27 },
+  { name: 'Bore up 67 + klep 33/28', bore: 67, stroke: 62.2, valveIn: 33, valveEx: 28 },
+  { name: 'Bore 67 + stroke 66', bore: 67, stroke: 66, valveIn: 33, valveEx: 28 },
+];
+---
+
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>Simulasi 3D mesin Honda Tiger Revo</title>
+  </head>
+  <body>
+    <div class="app">
+      <section class="stage" aria-label="Model 3D mesin">
+        <header class="topbar">
+          <div>
+            <h1>Mesin Honda Tiger Revo · 3D</h1>
+            <p class="sub" id="engine-sub">SOHC 197,0 cc · 63,5 × 62,2 mm · kompresi 9,0 : 1</p>
+          </div>
+          <button id="open-formulas" class="formula-btn" title="Lihat semua rumus mesin">∑ Semua rumus</button>
+          <div class="readout" aria-live="polite">
+            <span class="stroke-pill" id="stroke-name">Usaha</span>
+            <span class="theta">θ <b id="theta-out">0°</b></span>
+          </div>
+        </header>
+
+        <div id="viewport"></div>
+
+        <dialog id="formulas-dlg" aria-labelledby="formulas-title">
+          <div class="dlg-head">
+            <div>
+              <h2 id="formulas-title">Matematika di balik mesin Tiger Revo</h2>
+              <p class="note">Semua angka di kolom kanan dihitung langsung dari sudut kruk θ dan parameter saat ini, dan ikut berubah saat mesin berputar.</p>
+            </div>
+            <button id="close-formulas" class="ghost" aria-label="Tutup">×</button>
+          </div>
+          <div id="formulas-body"></div>
+        </dialog>
+
+        <div class="view-tools">
+          <button id="home" title="Kembali ke tampilan awal">Awal</button>
+          <button data-view="kanan">Kanan</button>
+          <button data-view="kiri">Kiri</button>
+          <button data-view="depan">Depan</button>
+          <button data-view="atas">Atas</button>
+        </div>
+
+        <div class="motion">
+          <button id="play" class="primary" aria-pressed="true">Jeda</button>
+          <button data-step="-5" title="Mundur 5°">−5°</button>
+          <button data-step="5" title="Maju 5°">+5°</button>
+          <label class="angle">
+            <span class="sr">Sudut kruk</span>
+            <input id="angle" type="range" min="0" max="719" step="1" value="0" />
+          </label>
+          <div class="jumps">
+            <button data-jump="0">TMA usaha</button>
+            <button data-jump="360">TMA isap</button>
+          </div>
+        </div>
+        <p class="hint">Seret untuk memutar · scroll atau cubit untuk zoom · ketuk komponen untuk melihat rumusnya · klik dua kali untuk zoom ke komponen</p>
+      </section>
+
+      <aside class="panel">
+        <section class="card" id="info" data-empty="true">
+          <div class="card-head">
+            <h2 id="info-title">Ketuk sebuah komponen</h2>
+            <button id="info-close" class="ghost" aria-label="Tutup info">×</button>
+          </div>
+          <p id="info-text"></p>
+          <div id="info-formulas"></div>
+          <dl id="info-live" class="stats"></dl>
+        </section>
+
+        <section class="card">
+          <h2>Tampilan</h2>
+          <label class="row" id="opacity-row">
+            <span>Ketebalan bodi <output id="opacity-out">20%</output></span>
+            <input id="opacity" type="range" min="5" max="90" value="20" />
+          </label>
+          <label class="check"><input id="labels" type="checkbox" checked /> Tampilkan nama part</label>
+          <details>
+            <summary>Komponen yang ditampilkan</summary>
+            {categories.map((c) => (
+              <label class="check"><input type="checkbox" data-cat={c.id} checked={c.on} /> {c.label}</label>
+            ))}
+          </details>
+        </section>
+
+        <section class="card">
+          <h2>Gerak</h2>
+          <div class="row">
+            <span>Gerak lambat <output id="speed-out">1400 × 1/30 = 47 RPM</output></span>
+            <div class="seg slow" role="group" aria-label="Faktor gerak lambat">
+              {[300, 100, 30, 10, 1].map((d) => (
+                <button data-slow={d} aria-pressed={d === 30 ? 'true' : 'false'}>{d === 1 ? 'Asli' : `1/${d}`}</button>
+              ))}
+            </div>
+          </div>
+          <p class="note">Putaran animasi = putaran mesin (slider "Putaran mesin" di bawah) dibagi faktor gerak lambat, jadi ikut naik turun bersama RPM. Pilihan "Asli" memutar secepat mesin sungguhan: di 8500 RPM kruk as berputar sekitar 850° tiap frame layar 60 Hz, jadi gerakannya terlihat acak (efek stroboskop), sama seperti mesin asli yang tidak bisa diikuti mata.</p>
+        </section>
+
+        <section class="card">
+          <h2>Grafik</h2>
+          <div class="legend">
+            <span><i style="background:var(--intake)"></i>Lift klep isap</span>
+            <span><i style="background:var(--exhaust)"></i>Lift klep buang</span>
+            <span><i class="dash" style="border-color:var(--piston)"></i>Posisi piston</span>
+          </div>
+          <canvas id="chart-lift" class="chart" aria-label="Grafik lift klep terhadap sudut kruk"></canvas>
+          <p class="chart-cap">Lift klep (mm) terhadap sudut kruk 0–720°</p>
+          <canvas id="chart-pv" class="chart" aria-label="Diagram tekanan terhadap volume"></canvas>
+          <p class="chart-cap">Diagram p–V: luas di dalam loop = kerja W per siklus</p>
+        </section>
+
+        <section class="card">
+          <h2>Hasil hitungan</h2>
+          <dl class="stats">
+            <dt>Isi silinder</dt><dd id="sum-cc"></dd>
+            <dt>Daya indikatif</dt><dd id="sum-hp"></dd>
+            <dt>Kerja per siklus W</dt><dd id="sum-w"></dd>
+            <dt>Kompresi dinamis</dt><dd id="sum-crdyn"></dd>
+            <dt>Kecepatan piston rata-rata</dt><dd id="sum-piston"></dd>
+            <dt>Overlap klep</dt><dd id="sum-overlap"></dd>
+            <div id="sum-float-row" class="stat-row"><dt>Klep melayang mulai</dt><dd id="sum-float"></dd></div>
+          </dl>
+          <p id="float-warn" class="warn" hidden>Putaran mesin melewati batas per klep: klep tidak sempat menutup mengikuti nok.</p>
+        </section>
+
+        <section class="card">
+          <div class="card-head">
+            <h2>Custom mesin</h2>
+            <button id="reset-custom" class="ghost">Standar</button>
+          </div>
+          <p class="note">Bore up, stroke up, dan klep besar. Head tidak diubah, jadi ruang bakar V<sub>c</sub> tetap 24,6 cc dan rasio kompresi naik sendiri. Noken as (durasi, lift, buka-tutup klep) diatur di kartu "Data mesin".</p>
+          <div class="presets">
+            {presets.map((p) => (
+              <button class="ghost" data-preset={JSON.stringify(p)}>{p.name}</button>
+            ))}
+          </div>
+          {customSliders.map((s) => (
+            <label class="row">
+              <span>{s.label} <output data-out={s.key}></output></span>
+              <input type="range" data-param={s.key} min={s.min} max={s.max} step={s.step} />
+            </label>
+          ))}
+          <dl class="stats" id="custom-stats"></dl>
+          <p id="custom-warn" class="warn" hidden></p>
+        </section>
+
+        <section class="card">
+          <div class="card-head">
+            <h2>Data mesin</h2>
+            <button id="reset-params" class="ghost">Reset</button>
+          </div>
+          <p class="note"><span class="badge est">perkiraan</span> belum ada data buku pedoman reparasi.</p>
+          {sliders.map((s) => (
+            <label class="row">
+              <span>
+                {s.label} {s.est && <span class="badge est">perkiraan</span>}
+                <output data-out={s.key}></output>
+              </span>
+              <input type="range" data-param={s.key} min={s.min} max={s.max} step={s.step} />
+            </label>
+          ))}
+          <div class="row">
+            <span>Gigi transmisi</span>
+            <div class="seg small" role="group" aria-label="Gigi transmisi">
+              {[1, 0, 2, 3, 4, 5, 6].map((g) => (
+                <button data-gear={g} aria-pressed={g === 4 ? 'true' : 'false'} title={g === 0 ? 'Netral' : `Gigi ${g}`}>{g === 0 ? 'N' : g}</button>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <p class="foot">
+          Bentuk 3D disusun dari primitif mengikuti gambar urai
+          <a href="https://www.hondacengkareng.com/wp-content/uploads/2016/02/Katalog-Suku-Cadang-Honda-Tiger-Revo.pdf" target="_blank" rel="noopener">katalog suku cadang KCJ8</a>.
+          Mendekati aslinya, bukan replika pabrik.
+        </p>
+      </aside>
+    </div>
+
+    <script>
+      import '../engine/main';
+    </script>
+  </body>
+</html>
