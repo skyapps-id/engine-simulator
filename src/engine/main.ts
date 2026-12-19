@@ -14,7 +14,19 @@ function setTex(el: HTMLElement, tex: string | null | undefined) {
   el.hidden = !v;
   if (v) katex.render(v, el, { displayMode: true, throwOnError: false });
   else el.innerHTML = '';
+  if (v) fitMath(el);
 }
+/** Tanpa scroll: rumus yang lebih lebar dari wadahnya diperkecil sampai muat. */
+function fitMath(root: ParentNode) {
+  root.querySelectorAll<HTMLElement>('.katex-display').forEach((kd) => {
+    kd.style.fontSize = '';
+    const avail = kd.clientWidth;
+    if (!avail) return;
+    const need = kd.scrollWidth;
+    if (need > avail + 1) kd.style.fontSize = `${Math.max(0.45, (avail / need) * 0.98) * 100}%`;
+  });
+}
+const fitObs = new ResizeObserver((entries) => entries.forEach((e) => fitMath(e.target)));
 import { buildEngine, LABEL_NAMES, SHELL_PARTS, type Category, type PartId } from './model';
 import {
   DEFAULT_PARAMS, STROKES, strokeIndex, summary, wrap720, setGeometry, valveFit, machIndex, fillFactor,
@@ -391,6 +403,7 @@ function renderInfo() {
     fBox.appendChild(div);
   }
   renderLive();
+  fitMath(fBox);
 }
 function renderLive() {
   const el = $('#info-live');
@@ -531,6 +544,8 @@ function buildFormulas() {
   }
   fBuilt = true;
 }
+fitObs.observe(document.querySelector('#info-formulas')!);
+fitObs.observe(document.querySelector('#formulas-body')!);
 function refreshFormulas() {
   for (const { item, el, calc } of fLive) {
     if (item.value) el.textContent = item.value(theta, params);
@@ -541,8 +556,9 @@ $('#open-formulas').addEventListener('click', () => {
   if (!fBuilt) buildFormulas();
   refreshFormulas();
   fDlg.showModal();
+  fitMath($('#formulas-body'));
 });
 $('#close-formulas').addEventListener('click', () => fDlg.close());
 fDlg.addEventListener('click', (e) => { if (e.target === fDlg) fDlg.close(); });
 setInterval(() => { if (fDlg.open) refreshFormulas(); }, 150);
-if (q.get('rumus') !== null) { buildFormulas(); refreshFormulas(); fDlg.showModal(); }
+if (q.get('rumus') !== null) { buildFormulas(); refreshFormulas(); fDlg.showModal(); fitMath($('#formulas-body')); }
