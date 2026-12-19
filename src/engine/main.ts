@@ -15,6 +15,9 @@ function setTex(el: HTMLElement, tex: string | null | undefined) {
   if (v) katex.render(v, el, { displayMode: true, throwOnError: false });
   else el.innerHTML = '';
   if (v) fitMath(el);
+  // tinggi baris hitungan dikunci di nilai terbesarnya, jadi tidak naik-turun saat angka berubah
+  const h = el.offsetHeight;
+  if (h > Number(el.dataset.h ?? 0)) { el.dataset.h = String(h); el.style.minHeight = `${h}px`; }
 }
 /** Tanpa scroll: rumus yang lebih lebar dari wadahnya diperkecil sampai muat. */
 function fitMath(root: ParentNode) {
@@ -318,7 +321,10 @@ function pick(clientX: number, clientY: number): PartId | null {
 }
 renderer.domElement.addEventListener('pointerup', (e) => {
   if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) return;
-  select(pick(e.clientX, e.clientY));
+  const id = pick(e.clientX, e.clientY);
+  select(id);
+  // layar sentuh tidak punya hover: tampilkan nama part sebentar di atas jari
+  if (e.pointerType !== 'mouse') showTip(id, e.clientX, e.clientY, true);
 });
 
 const SMALL_PARTS: PartId[] = ['girKeteng', 'spul'];
@@ -329,22 +335,36 @@ tip.className = 'hover-tip';
 tip.hidden = true;
 document.body.appendChild(tip);
 let tipQueued: PointerEvent | null = null;
+let tipTimer = 0;
+function showTip(id: PartId | null, x: number, y: number, touch = false) {
+  clearTimeout(tipTimer);
+  tip.hidden = !id;
+  if (!id) return;
+  tip.textContent = LABEL_NAMES[id];
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  // mouse: kanan-bawah kursor; sentuh: di atas jari supaya tidak tertutup
+  let left = touch ? x - w / 2 : x + 14;
+  let top = touch ? y - h - 28 : y + 14;
+  left = Math.min(Math.max(6, left), innerWidth - w - 6);
+  if (top < 6) top = y + 28;
+  tip.style.left = `${left}px`;
+  tip.style.top = `${Math.min(top, innerHeight - h - 6)}px`;
+  if (touch) tipTimer = window.setTimeout(() => { tip.hidden = true; }, 2000);
+}
 renderer.domElement.addEventListener('pointermove', (e) => {
+  if (e.pointerType !== 'mouse') return; // sentuh: tooltip muncul saat tap
   if (e.buttons) { tip.hidden = true; return; } // sedang memutar kamera
   if (!tipQueued) requestAnimationFrame(() => {
     const ev = tipQueued!;
     tipQueued = null;
     const id = pick(ev.clientX, ev.clientY);
-    tip.hidden = !id;
     renderer.domElement.style.cursor = id ? 'pointer' : '';
-    if (!id) return;
-    tip.textContent = LABEL_NAMES[id];
-    tip.style.left = `${ev.clientX + 14}px`;
-    tip.style.top = `${ev.clientY + 14}px`;
+    showTip(id, ev.clientX, ev.clientY);
   });
   tipQueued = e;
 });
-renderer.domElement.addEventListener('pointerleave', () => { tip.hidden = true; });
+renderer.domElement.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') tip.hidden = true; });
+renderer.domElement.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse') tip.hidden = true; });
 const highlight = new Map<THREE.Mesh, THREE.Material | THREE.Material[]>();
 const prevOrder = new Map<THREE.Mesh, number>();
 function select(id: PartId | null) {

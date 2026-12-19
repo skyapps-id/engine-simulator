@@ -139,9 +139,8 @@ export const PART_CALC: Partial<Record<PartId, Calc>> = {
     const phi = which ? wrap720(t - which.o) : 0;
     return [
       R`n_{noken} = \dfrac{${N(p.rpm, 0)}}{2} = ${N(p.rpm / 2, 0)}${u('rpm')}`,
-      which
-        ? R`L = \dfrac{${N(p.liftMax)}}{2}\left(1 - \cos\dfrac{2\pi\cdot ${N(phi, 0)}}{${N(p.camDur, 0)}}\right) = ${N(which.L, 2)}${u('mm')}\ \ (\text{${which.n}})`
-        : R`\text{kedua klep tertutup} \Rightarrow L = 0`,
+      // bentuk rumus selalu sama (juga saat klep tertutup) supaya tinggi barisnya tidak naik-turun
+      R`L = \dfrac{${N(p.liftMax)}}{2}\left(1 - \cos\dfrac{2\pi\cdot ${N(phi, 0)}}{${N(p.camDur, 0)}}\right) = ${N(which ? which.L : 0, 2)}${u('mm')}\ \ (\text{${which ? which.n : 'tertutup'}})`,
       R`C_i = 0{,}35\cdot\min\left(1, \dfrac{${N(p.liftMax)}/${N(VALVE.intake)}}{0{,}25}\right)\cdot\dfrac{${N(p.camDur, 0)}}{240} = ${N(flowCoef(p), 3)}`,
       R`Z = \left(\dfrac{${N(SPEC.bore, 2)}}{${N(VALVE.intake)}}\right)^2\dfrac{${N((2 * SPEC.stroke * p.rpm) / 60000, 2)}}{${N(flowCoef(p), 3)}\cdot ${MACH.a}} = ${N(machIndex(p), 3)} \Rightarrow \text{pengisian } ${N(fillFactor(p) * 100, 0)}\,\%`,
     ];
