@@ -320,7 +320,9 @@ function pick(clientX: number, clientY: number): PartId | null {
   return (small ?? first).object.userData.partId as PartId;
 }
 renderer.domElement.addEventListener('pointerup', (e) => {
-  if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) return;
+  // jari asli sedikit bergeser saat tap: batas geser lebih longgar untuk sentuhan
+  const slop = e.pointerType === 'mouse' ? 6 : 16;
+  if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > slop) return;
   const id = pick(e.clientX, e.clientY);
   select(id);
   // layar sentuh tidak punya hover: tampilkan nama part sebentar di atas jari
