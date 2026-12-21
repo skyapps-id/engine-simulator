@@ -1234,9 +1234,9 @@ export function buildEngine(): EngineModel {
     padAngle: number; // arah titik sentuh rocker di noken as (derajat dari +X)
   }
   const sides: Side[] = [
-    // kepala klep isap Ø31 mm, buang Ø27 mm (diameter bore 63,5 mm)
-    { id: 'klepIsap', sign: -1, seat: new THREE.Vector2(-16, 175), z: -8, headR: VALVE.intake / 2, padAngle: 110 },
-    { id: 'klepBuang', sign: 1, seat: new THREE.Vector2(15.5, 175), z: 8, headR: VALVE.exhaust / 2, padAngle: 70 },
+    // kepala klep isap Ø31,5 mm, buang Ø27 mm (diameter bore 63,5 mm)
+    { id: 'klepIsap', sign: -1, seat: new THREE.Vector2(-15.25, 175), z: -8, headR: VALVE.intake / 2, padAngle: 110 },
+    { id: 'klepBuang', sign: 1, seat: new THREE.Vector2(15.75, 175), z: 8, headR: VALVE.exhaust / 2, padAngle: 70 },
   ];
 
   const noken = part('noken', cyl);

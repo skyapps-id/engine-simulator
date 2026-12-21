@@ -20,8 +20,8 @@ const f = (n: number, d = 1) => (Math.abs(n) < 0.5 * 10 ** -d ? 0 : n).toLocaleS
 const valveSize = (d: number, lift: number, p: Params): Live[] => {
   const cm = (2 * SPEC.stroke * p.rpm) / 60 / 1000; // kecepatan piston rata-rata, m/s
   return [
-    { label: 'Diameter kepala / batang', value: `${f(d, 0)} mm / ${f(VALVE.stem, 1)} mm` },
-    { label: 'Perbandingan isap : buang', value: `${VALVE.intake} / ${VALVE.exhaust} mm` },
+    { label: 'Diameter kepala / batang', value: `${f(d, 1)} mm / ${f(VALVE.stem, 1)} mm` },
+    { label: 'Perbandingan isap : buang', value: `${f(VALVE.intake, 1)} / ${f(VALVE.exhaust, 1)} mm` },
     { label: 'Lift sekarang', value: `${f(lift, 2)} mm` },
     { label: 'Luas tirai π·d·L', value: `${f(Math.PI * d * lift, 0)} mm²` },
     { label: 'Luas kepala π/4·d²', value: `${f((Math.PI / 4) * d * d, 0)} mm²` },
@@ -214,7 +214,7 @@ export const PART_INFO: Record<PartId, PartInfo> = {
   },
   klepIsap: {
     title: 'Klep isap',
-    text: 'Kepala klep Ø31 mm, batang Ø5,5 mm. Membuka saat langkah isap agar campuran bahan bakar masuk. Menutup setelah TMB, dan saat itulah kompresi sebenarnya dimulai. Klep isap dibuat lebih besar dari klep buang karena yang mendorong campuran masuk hanya tekanan udara luar, sedangkan gas buang didorong keluar oleh piston dan tekanan sisa pembakaran.',
+    text: 'Kepala klep Ø31,5 mm, batang Ø5,5 mm. Membuka saat langkah isap agar campuran bahan bakar masuk. Menutup setelah TMB, dan saat itulah kompresi sebenarnya dimulai. Klep isap dibuat lebih besar dari klep buang karena yang mendorong campuran masuk hanya tekanan udara luar, sedangkan gas buang didorong keluar oleh piston dan tekanan sisa pembakaran.',
     formulas: [
       'A_{tirai} = \\pi\\,d\\,L \\qquad A_{kepala} = \\dfrac{\\pi}{4}d^2',
       'v_{gas} \\approx \\left(\\dfrac{B}{d}\\right)^{2} c_m',

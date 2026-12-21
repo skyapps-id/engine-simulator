@@ -55,9 +55,10 @@ const thetaLine = (t: number) => R`\theta = ${deg(wrap720(t))}`;
 
 const valveCalc = (d: number, lift: number, p: Params) => {
   const cm = (2 * SPEC.stroke * p.rpm) / 60000;
+  const D = N(d, Number.isInteger(d) ? 0 : 1); // 31,5 tetap 31,5; 27 tetap 27
   return [
-    R`A_{tirai} = \pi\cdot ${N(d, 0)}\cdot ${N(lift, 2)} = ${N(Math.PI * d * lift, 0)}${u('mm')}^2 \qquad A_{kepala} = \tfrac{\pi}{4}\cdot ${N(d, 0)}^2 = ${N((Math.PI / 4) * d * d, 0)}${u('mm')}^2`,
-    R`v_{gas} \approx \left(\dfrac{${N(SPEC.bore, 1)}}{${N(d, 0)}}\right)^{2}\cdot ${N(cm, 2)} = ${N((SPEC.bore / d) ** 2, 2)}\cdot ${N(cm, 2)} = ${N((SPEC.bore / d) ** 2 * cm, 1)}${u('m/s')}`,
+    R`A_{tirai} = \pi\cdot ${D}\cdot ${N(lift, 2)} = ${N(Math.PI * d * lift, 0)}${u('mm')}^2 \qquad A_{kepala} = \tfrac{\pi}{4}\cdot ${D}^2 = ${N((Math.PI / 4) * d * d, 0)}${u('mm')}^2`,
+    R`v_{gas} \approx \left(\dfrac{${N(SPEC.bore, 1)}}{${D}}\right)^{2}\cdot ${N(cm, 2)} = ${N((SPEC.bore / d) ** 2, 2)}\cdot ${N(cm, 2)} = ${N((SPEC.bore / d) ** 2 * cm, 1)}${u('m/s')}`,
   ];
 };
 

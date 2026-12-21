@@ -50,7 +50,7 @@ export const DEFAULT_PARAMS: Params = {
   polyN: 1.3,
   bore: 63.5,
   stroke: 62.2,
-  valveIn: 31,
+  valveIn: 31.5,
   valveEx: 27,
 };
 
@@ -96,7 +96,7 @@ export function roadSpeed(rpm: number, g: number) {
 }
 
 /** Ukuran klep Tiger Revo (mm): diameter kepala isap / buang, diameter batang. */
-export const VALVE = { intake: 31, exhaust: 27, stem: 5.5 };
+export const VALVE = { intake: 31.5, exhaust: 27, stem: 5.5 }; // ukuran standar Tiger: isap 31,5, buang 27, batang 5,5
 
 /** Kruk as Tiger Revolution (13000-KCN-D10): bobot rakitan ±4 kg; bandul & pen kruk perkiraan dari foto. */
 export const CRANK = { mass: 4.0, webR: 55, webT: 20, pinD: 30, journalD: 25 };
@@ -109,7 +109,7 @@ export let Vd = area * SPEC.stroke; // mm³
 /** Volume ruang bakar standar. Saat bore up / stroke up head tidak diubah, jadi V_c tetap dan rasio kompresi naik. */
 export const VC_STD = Vd / (SPEC.cr - 1); // mm³
 export let Vc = VC_STD; // mm³
-export const STD = { bore: SPEC.bore, stroke: SPEC.stroke, cr: SPEC.cr, valveIn: 31, valveEx: 27 };
+export const STD = { bore: SPEC.bore, stroke: SPEC.stroke, cr: SPEC.cr, valveIn: 31.5, valveEx: 27 };
 
 /**
  * Terapkan ukuran custom (bore, stroke, klep). Tinggi kompresi piston disesuaikan supaya mahkota piston
@@ -130,8 +130,9 @@ export function setGeometry(p: Pick<Params, 'bore' | 'stroke' | 'valveIn' | 'val
 
 /** Celah antar kepala klep dan jarak tepi klep ke dinding silinder (mm). Dudukan klep: isap x = -16, buang x = 15,5. */
 export function valveFit(p: Pick<Params, 'bore' | 'valveIn' | 'valveEx'>) {
-  const gap = 31.5 - p.valveIn / 2 - p.valveEx / 2;
-  const wall = p.bore / 2 - Math.max(16 + p.valveIn / 2, 15.5 + p.valveEx / 2);
+  // pusat dudukan klep: isap 15,25 mm, buang 15,75 mm dari sumbu silinder (jarak antar pusat 31 mm)
+  const gap = 31 - p.valveIn / 2 - p.valveEx / 2;
+  const wall = p.bore / 2 - Math.max(15.25 + p.valveIn / 2, 15.75 + p.valveEx / 2);
   return { gap, wall };
 }
 
